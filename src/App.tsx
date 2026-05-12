@@ -66,10 +66,14 @@ export default function App() {
   }, []);
 
   const handleLevelUp = () => {
-    // This is for testing in browser, in Gmod this will usually be handled by Lua
-    if (currentLevel < 6) {
-      setCurrentLevel(currentLevel + 1);
-      setUserXP(0);
+    // This is for testing in browser or integration with Gmod Lua
+    if ((window as any).buyBattlePassLevel) {
+       (window as any).buyBattlePassLevel();
+    } else {
+      if (currentLevel < 6) {
+        setCurrentLevel(currentLevel + 1);
+        setUserXP(0);
+      }
     }
   };
 
@@ -148,7 +152,7 @@ export default function App() {
                 </div>
               </div>
               <button className="boost-btn" onClick={handleLevelUp}>
-                BOOST PROGRESS <span>➔</span>
+                BOOST PROGRESS (100,000$) <span>➔</span>
               </button>
             </footer>
           </div>
