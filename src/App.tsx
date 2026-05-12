@@ -40,13 +40,33 @@ const BATTLE_PASS_ITEMS: BattlePassItem[] = [
 ];
 
 export default function App() {
+  const [userName, setUserName] = useState('GUEST PLAYER');
   const [currentLevel, setCurrentLevel] = useState(0);
   const [userXP, setUserXP] = useState(0);
-  const maxXP = 2000;
+  const [maxXP, setMaxXP] = useState(2000);
+  const [claimedRewards, setClaimedRewards] = useState<string[]>([]);
   
   const levels = [1, 2, 3, 4, 5, 6];
 
+  // Gmod Integration Listener
+  React.useEffect(() => {
+    // Define the global function for Gmod engine
+    (window as any).updateGmodData = (name: string, level: number, xp: number, mXp: number, claimedIds: string[]) => {
+      if (name) setUserName(name);
+      if (typeof level === 'number') setCurrentLevel(level);
+      if (typeof xp === 'number') setUserXP(xp);
+      if (typeof mXp === 'number') setMaxXP(mXp);
+      if (Array.isArray(claimedIds)) setClaimedRewards(claimedIds);
+    };
+
+    // Cleanup: not strictly necessary for Gmod but good practice
+    return () => {
+      delete (window as any).updateGmodData;
+    };
+  }, []);
+
   const handleLevelUp = () => {
+    // This is for testing in browser, in Gmod this will usually be handled by Lua
     if (currentLevel < 6) {
       setCurrentLevel(currentLevel + 1);
       setUserXP(0);
@@ -65,6 +85,7 @@ export default function App() {
           {/* Left Side: Progress & Info */}
           <div className="main-track">
             <header className="bp-header">
+              <div className="player-nick">{userName}</div>
               <h1 className="bp-title">
                 <span className="title-black">BLACKOUT</span><br />
                 <span className="title-white">BATTLE PASS</span>
@@ -80,7 +101,7 @@ export default function App() {
                 <div className="timeline-base">
                   <div 
                     className="timeline-progress" 
-                    style={{ width: (currentLevel / 5) * 100 + '%' }}
+                    style={{ width: (currentLevel / 6) * 100 + '%' }}
                   ></div>
                 </div>
 
@@ -90,6 +111,7 @@ export default function App() {
                       <RewardCard 
                         item={BATTLE_PASS_ITEMS.find(i => i.level === level && i.premium)!} 
                         isUnlocked={level <= currentLevel}
+                        isClaimed={claimedRewards.includes(BATTLE_PASS_ITEMS.find(i => i.level === level && i.premium)?.id || '')}
                         isActive={level === currentLevel}
                       />
                       
@@ -101,6 +123,7 @@ export default function App() {
                       <RewardCard 
                         item={BATTLE_PASS_ITEMS.find(i => i.level === level && !i.premium)!} 
                         isUnlocked={level <= currentLevel}
+                        isClaimed={claimedRewards.includes(BATTLE_PASS_ITEMS.find(i => i.level === level && !i.premium)?.id || '')}
                         isActive={level === currentLevel}
                       />
                     </div>
@@ -145,7 +168,7 @@ export default function App() {
   );
 }
 
-function RewardCard({ item, isUnlocked, isActive }: { item: BattlePassItem, isUnlocked: boolean, isActive: boolean }) {
+function RewardCard({ item, isUnlocked, isClaimed, isActive }: { item: BattlePassItem, isUnlocked: boolean, isClaimed: boolean, isActive: boolean }) {
   const Icon = item.icon;
   
   return (
@@ -154,7 +177,7 @@ function RewardCard({ item, isUnlocked, isActive }: { item: BattlePassItem, isUn
       
       {item.premium && <div className="premium-star">★</div>}
       {!isUnlocked && <div className="lock-icon"><Lock size={16} /></div>}
-      {isUnlocked && <div className="check-icon"><Check size={12} /></div>}
+      {isClaimed && <div className="check-icon"><Check size={12} /></div>}
 
       <div className="icon-box">
         <Icon size={28} />
